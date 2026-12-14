@@ -252,7 +252,7 @@ export const ProgressTab: React.FC<ProgressTabProps> = ({
                   transition={{ delay: i * 0.05, duration: 0.25 }}
                   className="p-3 rounded-2xl bg-[var(--color-bg)] border border-[var(--color-border-light)] flex items-center gap-3"
                 >
-                  <div className="relative w-16 h-16 shrink-0">
+                  <div className="relative w-14 h-14 shrink-0">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
                       <circle cx="50" cy="50" r={radius} stroke={macro.bg} strokeWidth="9" fill="none" />
                       <circle
@@ -274,13 +274,13 @@ export const ProgressTab: React.FC<ProgressTabProps> = ({
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">{macro.label}</p>
-                    <p className="text-lg font-extrabold text-[var(--color-text)] leading-tight">
+                    <p className="text-base font-extrabold text-[var(--color-text)] leading-tight whitespace-nowrap">
                       {macro.value}
-                      <span className="text-xs font-semibold text-[var(--color-text-muted)] ml-0.5">
+                      <span className="text-[11px] font-semibold text-[var(--color-text-muted)] ml-0.5">
                         {macro.unit}
                       </span>
                     </p>
-                    <p className="text-[11px] text-[var(--color-text-muted)]">
+                    <p className="text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
                       / {macro.target} {macro.unit}
                     </p>
                   </div>

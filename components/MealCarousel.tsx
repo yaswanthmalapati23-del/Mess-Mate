@@ -142,7 +142,7 @@ export const MealCarousel: React.FC<MealCarouselProps> = ({
   const [selectedIndex, setSelectedIndex] = useState(() => liveStatus.liveIndex);
   const carouselRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const hasAutoScrolledRef = useRef(false);
+  const userInteractedRef = useRef(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -151,28 +151,36 @@ export const MealCarousel: React.FC<MealCarouselProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  // Center the active/upcoming meal card on initial mount so dots match visible card
+  // Center the active/upcoming meal card on mount and viewport resize before user scrolls
   useEffect(() => {
-    if (hasAutoScrolledRef.current) return;
     const snapToLiveCard = () => {
+      if (userInteractedRef.current) return;
       const container = carouselRef.current;
       const cardEl = cardRefs.current[liveStatus.liveIndex];
       if (!container || !cardEl || container.clientWidth === 0) return;
       const targetLeft = cardEl.offsetLeft - (container.clientWidth - cardEl.clientWidth) / 2;
       container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'auto' });
       setSelectedIndex(liveStatus.liveIndex);
-      hasAutoScrolledRef.current = true;
     };
 
     const rafId = requestAnimationFrame(snapToLiveCard);
-    const timeoutId = setTimeout(snapToLiveCard, 80);
+    const timeoutId = setTimeout(snapToLiveCard, 120);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && carouselRef.current) {
+      ro = new ResizeObserver(() => snapToLiveCard());
+      ro.observe(carouselRef.current);
+    }
+
     return () => {
       cancelAnimationFrame(rafId);
       clearTimeout(timeoutId);
+      ro?.disconnect();
     };
   }, [liveStatus.liveIndex]);
 
   const scrollToIndex = useCallback((index: number) => {
+    userInteractedRef.current = true;
     setSelectedIndex(index);
     const cardEl = cardRefs.current[index];
     const container = carouselRef.current;
@@ -280,6 +288,12 @@ export const MealCarousel: React.FC<MealCarouselProps> = ({
       <div
         ref={carouselRef}
         onScroll={handleCarouselScroll}
+        onPointerDown={() => {
+          userInteractedRef.current = true;
+        }}
+        onTouchStart={() => {
+          userInteractedRef.current = true;
+        }}
         className="w-full overflow-x-auto snap-x snap-mandatory flex gap-3 px-4 pb-2 no-scrollbar"
         role="region"
         aria-label="Today's meals"

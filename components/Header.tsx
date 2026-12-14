@@ -95,14 +95,13 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-md mx-auto flex items-center justify-between gap-2">
           {/* Left: Brand & University Subtitle with App Logo */}
           <button
+            type="button"
             onClick={() => {
-              if (onReplayAnimation) {
-                onReplayAnimation();
-              } else {
-                window.dispatchEvent(new CustomEvent('replay_starting_animation'));
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            title="Replay Mess Mate Starting Animation"
+            title="Mess Mate · Scroll to top"
             className="flex items-center space-x-2 text-left group cursor-pointer focus:outline-none active:scale-95 transition-transform shrink-0 min-h-[48px]"
           >
             <div className="w-10 h-8 rounded-xl bg-white border border-[#A9BFB5]/40 p-0.5 shadow-xs flex items-center justify-center overflow-hidden group-hover:scale-105 group-hover:border-[#1B5E4A]/40 transition-all duration-200">
