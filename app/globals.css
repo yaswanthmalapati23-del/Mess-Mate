@@ -59,6 +59,13 @@
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
   }
 
   body {
@@ -68,6 +75,8 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
     transition: background-color 0.2s ease, color 0.2s ease;
     overscroll-behavior-y: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

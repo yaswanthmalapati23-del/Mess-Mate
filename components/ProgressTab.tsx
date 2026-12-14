@@ -321,8 +321,11 @@ export const ProgressTab: React.FC<ProgressTabProps> = ({
                       <habit.icon className={cn('w-4 h-4', habit.color)} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-xs text-[var(--color-text)] truncate">{habit.label}</p>
-                      <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">🔥 {streak}d</p>
+                      <p className="font-bold text-xs text-[var(--color-text)]">{habit.label}</p>
+                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5 inline-flex items-center gap-1">
+                        <Flame className="w-3.5 h-3.5 text-[#1B5E4A] shrink-0" />
+                        <span>{streak}d</span>
+                      </p>
                     </div>
                     <div
                       className={cn(

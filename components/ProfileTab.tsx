@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   User, Target, Flame, Zap, Heart, Moon, LogOut, Settings,
   Edit, CheckCircle2, AlertCircle, Info, ChevronRight, Utensils,
-  RotateCcw, SlidersHorizontal, Save, X,
+  RotateCcw, SlidersHorizontal, Save, X, Leaf, Egg, Drumstick,
 } from 'lucide-react';
 import { UserProfile, StudentAccount, GoalType, ActivityLevel, DietPreference, MessType } from '@/lib/types';
 import { calculateNutritionProfile } from '@/lib/nutrition/calculator';
@@ -42,10 +42,10 @@ const ACTIVITY_OPTIONS: { value: ActivityLevel; label: string; desc: string }[] 
   { value: 'extra_active', label: 'Extra Active', desc: 'Athlete / high-output training' },
 ];
 
-const DIET_OPTIONS: { value: DietPreference; label: string; icon: string }[] = [
-  { value: 'veg', label: 'Vegetarian', icon: '🥗' },
-  { value: 'egg', label: 'Eggetarian', icon: '🥚' },
-  { value: 'non-veg', label: 'Non-Vegetarian', icon: '🍗' },
+const DIET_OPTIONS: { value: DietPreference; label: string; icon: React.ReactNode }[] = [
+  { value: 'veg', label: 'Vegetarian', icon: <Leaf className="w-5 h-5 text-[#1B5E4A]" /> },
+  { value: 'egg', label: 'Eggetarian', icon: <Egg className="w-5 h-5 text-[#1B5E4A]" /> },
+  { value: 'non-veg', label: 'Non-Vegetarian', icon: <Drumstick className="w-5 h-5 text-[#1B5E4A]" /> },
 ];
 
 const MESS_OPTIONS: { value: MessType; label: string; desc: string }[] = [
@@ -446,8 +446,15 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   <div className="p-3.5 rounded-xl bg-[var(--color-bg)]">
                     <p className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">BMI</p>
                     <p className="text-2xl font-extrabold text-[var(--color-text)]">{profile.bmi}</p>
-                    <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                      {profile.isExtremeBmi ? '⚠️ Outside normal range' : 'Within normal range'}
+                    <p className="text-xs text-[var(--color-text-muted)] mt-1 inline-flex items-center gap-1">
+                      {profile.isExtremeBmi ? (
+                        <>
+                          <AlertCircle className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+                          <span>Outside normal range</span>
+                        </>
+                      ) : (
+                        'Within normal range'
+                      )}
                     </p>
                   </div>
                   <div className="p-3.5 rounded-xl bg-[var(--color-bg)]">
@@ -828,7 +835,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                                 : 'border-[var(--color-border-light)] hover:border-[var(--color-primary)]/50'
                             )}
                           >
-                            <span className="text-2xl block mb-1">{opt.icon}</span>
+                            <span className="w-10 h-10 rounded-xl bg-[#D8E8DE] flex items-center justify-center mx-auto mb-1.5">
+                              {opt.icon}
+                            </span>
                             <span className="font-bold text-xs text-[var(--color-text)]">{opt.label}</span>
                           </button>
                         ))}
