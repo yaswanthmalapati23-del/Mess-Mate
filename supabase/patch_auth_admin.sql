@@ -15,6 +15,7 @@ CREATE OR REPLACE FUNCTION public.validate_college_email_domain()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   user_domain text;
@@ -63,37 +64,41 @@ CREATE POLICY "Admins can view admin_users" ON public.admin_users
   FOR SELECT USING (auth.uid() = user_id);
 
 -- Helper function to verify admin status
-CREATE OR REPLACE FUNCTION public.is_admin(p_user_id uuid)
+CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   RETURN exists(
     SELECT 1 FROM public.admin_users
-    WHERE user_id = p_user_id
+    WHERE user_id = auth.uid()
   );
 END;
 $$;
 
 -- Allow admins to manage dishes, monthly menu, and food court
 DROP POLICY IF EXISTS "Admins can insert dishes" ON public.dishes;
-CREATE POLICY "Admins can insert dishes" ON public.dishes FOR INSERT WITH CHECK (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can insert dishes" ON public.dishes FOR INSERT WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Admins can update dishes" ON public.dishes;
-CREATE POLICY "Admins can update dishes" ON public.dishes FOR UPDATE USING (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can update dishes" ON public.dishes FOR UPDATE USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Admins can delete dishes" ON public.dishes;
-CREATE POLICY "Admins can delete dishes" ON public.dishes FOR DELETE USING (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can delete dishes" ON public.dishes FOR DELETE USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Admins can insert monthly_menu" ON public.monthly_menu;
-CREATE POLICY "Admins can insert monthly_menu" ON public.monthly_menu FOR INSERT WITH CHECK (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can insert monthly_menu" ON public.monthly_menu FOR INSERT WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Admins can update monthly_menu" ON public.monthly_menu;
-CREATE POLICY "Admins can update monthly_menu" ON public.monthly_menu FOR UPDATE USING (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can update monthly_menu" ON public.monthly_menu FOR UPDATE USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Admins can delete monthly_menu" ON public.monthly_menu;
-CREATE POLICY "Admins can delete monthly_menu" ON public.monthly_menu FOR DELETE USING (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can delete monthly_menu" ON public.monthly_menu FOR DELETE USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Admins can manage food_court_items" ON public.food_court_items;
-CREATE POLICY "Admins can manage food_court_items" ON public.food_court_items FOR ALL USING (public.is_admin(auth.uid()));
+CREATE POLICY "Admins can manage food_court_items" ON public.food_court_items FOR ALL USING (public.is_admin());
+
+-- Drop deprecated 1-arg signature after policies have been updated to public.is_admin()
+DROP FUNCTION IF EXISTS public.is_admin(uuid);

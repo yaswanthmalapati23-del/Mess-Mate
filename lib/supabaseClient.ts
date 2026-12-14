@@ -14,6 +14,12 @@ const rawSupabaseAnonKey =
   process.env.SUPABASE_ANON_KEY ||
   '';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string | undefined | null): boolean {
+  return Boolean(value && UUID_REGEX.test(value.trim()));
+}
+
 const isBlacklistedUrl = (url: string) => {
   return !url || url.includes('example.supabase.co');
 };
@@ -169,13 +175,13 @@ export function isAllowedCollegeEmail(email: string): {
 
 /**
  * Sends a 6-digit OTP code to the student's email via server-side email dispatch.
- * Checks whether the student account exists on sign-up/sign-in.
  */
 export async function sendCollegeOtp(
   email: string,
   mode: 'signin' | 'signup' = 'signin'
 ): Promise<{
   success: boolean;
+  message?: string;
   error?: string;
   accountExists?: boolean;
   accountNotFound?: boolean;
@@ -187,20 +193,7 @@ export async function sendCollegeOtp(
 
   const cleanEmail = email.trim().toLowerCase();
 
-  // Local check: if user is signing up and account already completed locally
-  if (mode === 'signup') {
-    const accounts = getLocalAccounts();
-    const existingLocal = accounts[cleanEmail];
-    if (existingLocal && existingLocal.onboardingCompleted) {
-      return {
-        success: false,
-        accountExists: true,
-        error: 'Account already exists! An account with this college email is already registered. Please switch to Sign In.',
-      };
-    }
-  }
-
-  // Dispatch via server-side API route which enforces account existence validation
+  // Dispatch via server-side API route
   try {
     const res = await fetch('/api/auth/send-otp', {
       method: 'POST',
@@ -210,23 +203,7 @@ export async function sendCollegeOtp(
 
     const data = await res.json();
     if (res.ok && data.success) {
-      return { success: true };
-    }
-
-    if (data.accountExists) {
-      return {
-        success: false,
-        accountExists: true,
-        error: data.error || 'Account already exists! An account with this college email is already registered. Please switch to Sign In.',
-      };
-    }
-
-    if (data.accountNotFound) {
-      return {
-        success: false,
-        accountNotFound: true,
-        error: data.error || 'No account found with this email. Please switch to Sign Up to create your account.',
-      };
+      return { success: true, message: data.message };
     }
 
     if (data.error) {
@@ -686,8 +663,8 @@ export async function fetchStudentProfile(
   onboardingCompleted: boolean;
   profile?: UserProfile;
 }> {
-  // 1. If Supabase is live, query public.students for this specific student ID
-  if (supabase && userId) {
+  // 1. If Supabase is live and userId is a valid auth UUID, query public.students
+  if (supabase && isUuid(userId)) {
     try {
       const { data: studentRow } = await supabase
         .from('students')
@@ -766,12 +743,22 @@ export async function upsertStudentProfile(
         existing.profile = profile;
         existing.onboardingCompleted = true;
         saveLocalAccountRecord(existing);
+      } else {
+        saveLocalAccountRecord({
+          id: userId,
+          email: cleanEmail,
+          password: '',
+          collegeDomain: cleanEmail.split('@')[1] || 'vitapstudent.ac.in',
+          onboardingCompleted: true,
+          profile,
+          createdAt: new Date().toISOString(),
+        });
       }
     } catch (e) {}
   }
 
-  // 2. If Supabase is live, update public.students table
-  if (supabase) {
+  // 2. If Supabase is live and userId is a valid UUID (skip for local demo/guest users), update public.students
+  if (supabase && isUuid(userId)) {
     try {
       const domain = email.split('@')[1] || 'vitapstudent.ac.in';
       const { error: studentError } = await supabase.from('students').upsert({

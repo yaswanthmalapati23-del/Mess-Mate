@@ -157,7 +157,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const result = await sendCollegeOtp(trimmedEmail);
+      const result = await sendCollegeOtp(trimmedEmail, 'signup');
       if (!result.success) {
         setErrorMessage(result.error || 'Failed to send verification code.');
         setIsSubmitting(false);
@@ -276,7 +276,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      const result = await sendCollegeOtp(trimmedEmail);
+      const result = await sendCollegeOtp(trimmedEmail, 'signup');
       if (result.success) {
         setResendCooldown(30);
         setSuccessMessage('A new verification code has been sent to your college email!');

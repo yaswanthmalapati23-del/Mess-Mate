@@ -140,7 +140,7 @@ export const AuthPageView: React.FC<AuthPageViewProps> = ({ onAuthSuccess }) => 
 
       setOtpStep('otp');
       setResendCooldown(60);
-      setSuccessMessage(`A 6-digit verification code was sent to ${trimmedEmail}.`);
+      setSuccessMessage(result.message || `If this college email is eligible, a 6-digit verification code has been sent.`);
     } catch (err: any) {
       setErrorMessage(err?.message || 'Network error occurred. Please try again.');
     } finally {
@@ -168,7 +168,7 @@ export const AuthPageView: React.FC<AuthPageViewProps> = ({ onAuthSuccess }) => 
       }
 
       const verified = result.student;
-      const isNew = mainTab === 'signup' || !verified.onboardingCompleted;
+      const isNew = result.isNewStudent || !verified.onboardingCompleted;
 
       try {
         localStorage.setItem('mess_mate_auth_student', JSON.stringify(verified));

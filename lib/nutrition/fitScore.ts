@@ -146,13 +146,26 @@ function intendedMultiplier(dish: Dish, user: UserProfile, density: number, isHi
   }
 }
 
+const ALLERGEN_ALIASES: Record<string, string[]> = {
+  nuts: ['nuts', 'peanuts', 'tree_nuts'],
+  peanuts: ['nuts', 'peanuts'],
+  tree_nuts: ['nuts', 'tree_nuts'],
+};
+
+function matchesAllergen(dishAllergen: string, userAllergy: string): boolean {
+  const dishKey = dishAllergen.toLowerCase();
+  const userKey = userAllergy.toLowerCase();
+  if (dishKey === userKey) return true;
+  return Boolean(ALLERGEN_ALIASES[userKey]?.includes(dishKey));
+}
+
 export function calculateDishFitScore(
   dish: Dish,
   slot: MealSlot,
   user: UserProfile
 ): FitScoreBreakdown {
   const allergenMatches = dish.allergens.filter((a) =>
-    user.allergies.map((u) => u.toLowerCase()).includes(a.toLowerCase())
+    user.allergies.some((u) => matchesAllergen(a, u))
   );
   if (allergenMatches.length > 0) {
     return {

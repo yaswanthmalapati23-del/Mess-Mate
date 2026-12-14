@@ -142,7 +142,7 @@ create table if not exists public.students (
 -- Backward-compatibility user_profiles table (optional alias)
 create table if not exists public.user_profiles (
   id uuid primary key default uuid_generate_v4(),
-  user_id uuid references auth.users(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade not null,
   name text not null,
   hostel_block text not null,
   age integer not null,
@@ -195,6 +195,7 @@ create or replace function public.validate_college_email_domain()
 returns trigger
 language plpgsql
 security definer
+set search_path = public, pg_temp
 as $$
 declare
   user_domain text;
@@ -226,6 +227,7 @@ create or replace function public.handle_new_student()
 returns trigger
 language plpgsql
 security definer
+set search_path = public, pg_temp
 as $$
 declare
   user_domain text;
@@ -279,9 +281,10 @@ create policy "Students can insert own logs" on public.meal_logs for insert with
 create policy "Students can update own logs" on public.meal_logs for update using (auth.uid() = user_id);
 create policy "Students can delete own logs" on public.meal_logs for delete using (auth.uid() = user_id);
 
--- Legacy user_profiles fallback policy
-create policy "Users can view own profile" on public.user_profiles for select using (auth.uid() = user_id or user_id is null);
-create policy "Users can update own profile" on public.user_profiles for all using (auth.uid() = user_id or user_id is null);
+-- User profiles RLS: Only the authenticated student can access their own profile
+create policy "Users can view own profile" on public.user_profiles for select using (auth.uid() = user_id);
+create policy "Users can insert own profile" on public.user_profiles for insert with check (auth.uid() = user_id);
+create policy "Users can update own profile" on public.user_profiles for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- =========================================================
 -- 9. ADMIN USERS TABLE & STRICT ADMIN ACCESS CONTROL
@@ -301,31 +304,32 @@ create policy "Admins can view admin_users" on public.admin_users
   for select using (auth.uid() = user_id);
 
 -- Security definer helper to check admin role without exposing admin list
-create or replace function public.is_admin(p_user_id uuid)
+create or replace function public.is_admin()
 returns boolean
 language plpgsql
 security definer
+set search_path = public, pg_temp
 as $$
 begin
   return exists(
     select 1 from public.admin_users
-    where user_id = p_user_id
+    where user_id = auth.uid()
   );
 end;
 $$;
 
 -- Admin write policies on dishes, monthly menu, and food court
-create policy "Admins can insert dishes" on public.dishes for insert with check (public.is_admin(auth.uid()));
-create policy "Admins can update dishes" on public.dishes for update using (public.is_admin(auth.uid()));
-create policy "Admins can delete dishes" on public.dishes for delete using (public.is_admin(auth.uid()));
+create policy "Admins can insert dishes" on public.dishes for insert with check (public.is_admin());
+create policy "Admins can update dishes" on public.dishes for update using (public.is_admin());
+create policy "Admins can delete dishes" on public.dishes for delete using (public.is_admin());
 
-create policy "Admins can insert monthly_menu" on public.monthly_menu for insert with check (public.is_admin(auth.uid()));
-create policy "Admins can update monthly_menu" on public.monthly_menu for update using (public.is_admin(auth.uid()));
-create policy "Admins can delete monthly_menu" on public.monthly_menu for delete using (public.is_admin(auth.uid()));
+create policy "Admins can insert monthly_menu" on public.monthly_menu for insert with check (public.is_admin());
+create policy "Admins can update monthly_menu" on public.monthly_menu for update using (public.is_admin());
+create policy "Admins can delete monthly_menu" on public.monthly_menu for delete using (public.is_admin());
 
-create policy "Admins can insert food_court_items" on public.food_court_items for insert with check (public.is_admin(auth.uid()));
-create policy "Admins can update food_court_items" on public.food_court_items for update using (public.is_admin(auth.uid()));
-create policy "Admins can delete food_court_items" on public.food_court_items for delete using (public.is_admin(auth.uid()));
+create policy "Admins can insert food_court_items" on public.food_court_items for insert with check (public.is_admin());
+create policy "Admins can update food_court_items" on public.food_court_items for update using (public.is_admin());
+create policy "Admins can delete food_court_items" on public.food_court_items for delete using (public.is_admin());
 
 -- =========================================================
 -- 10. PRIVACY-GUARDED AGGREGATE ANALYTICS FUNCTION
@@ -335,6 +339,7 @@ create or replace function public.get_admin_aggregate_analytics()
 returns json
 language plpgsql
 security definer
+set search_path = public, pg_temp
 as $$
 declare
   total_students integer;
@@ -344,7 +349,7 @@ declare
   result json;
 begin
   -- Restrict execution to authorized admins
-  if not public.is_admin(auth.uid()) then
+  if not public.is_admin() then
     raise exception 'Access Denied: Only authorized administrators may view aggregate campus analytics.';
   end if;
 

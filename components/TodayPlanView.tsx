@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '@/lib/ui/confetti';
 import {
   Sparkles,
   Check,
@@ -117,14 +117,12 @@ export const TodayPlanView: React.FC<TodayPlanViewProps> = ({
 
       setLoggedItemsMap((prev) => ({ ...prev, [key]: true }));
 
-      try {
-        confetti({
-          particleCount: 35,
-          spread: 50,
-          origin: { y: 0.8 },
-          colors: ['#1B5E4A', '#D8E8DE', '#004534', '#AEF0D6'],
-        });
-      } catch (e) {}
+      fireConfetti({
+        particleCount: 35,
+        spread: 50,
+        origin: { y: 0.8 },
+        colors: ['#1B5E4A', '#D8E8DE', '#004534', '#AEF0D6'],
+      });
     }
 
     onMealLogged();
@@ -172,14 +170,12 @@ export const TodayPlanView: React.FC<TodayPlanViewProps> = ({
       setLoggedItemsMap(newMap);
       setIsFullMealLogged(true);
 
-      try {
-        confetti({
-          particleCount: 75,
-          spread: 70,
-          origin: { y: 0.75 },
-          colors: ['#1B5E4A', '#D8E8DE', '#004534', '#AEF0D6'],
-        });
-      } catch (e) {}
+      fireConfetti({
+        particleCount: 75,
+        spread: 70,
+        origin: { y: 0.75 },
+        colors: ['#1B5E4A', '#D8E8DE', '#004534', '#AEF0D6'],
+      });
     }
 
     onMealLogged();

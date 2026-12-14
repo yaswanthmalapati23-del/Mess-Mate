@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '@/lib/ui/confetti';
 import {
   Search,
   Plus,
@@ -162,14 +162,12 @@ export const FoodCourtLogger: React.FC<FoodCourtLoggerProps> = ({
     setSuccessNotice(`Logged ${item.name} (₹${item.price})!`);
     setTimeout(() => setSuccessNotice(null), 2500);
 
-    try {
-      confetti({
-        particleCount: 35,
-        spread: 50,
-        origin: { y: 0.85 },
-        colors: ['#1B5E4A', '#D8E8DE', '#004534', '#AEF0D6'],
-      });
-    } catch (e) {}
+    fireConfetti({
+      particleCount: 35,
+      spread: 50,
+      origin: { y: 0.85 },
+      colors: ['#1B5E4A', '#D8E8DE', '#004534', '#AEF0D6'],
+    });
 
     onLogUpdated();
   };
