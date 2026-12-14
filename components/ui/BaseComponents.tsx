@@ -28,10 +28,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
     
     const sizes: Record<ButtonSize, string> = {
-      sm: 'px-3 py-1.5 text-xs gap-1.5',
-      md: 'px-5 py-2.5 text-sm gap-2',
-      lg: 'px-6 py-3 text-base gap-2.5',
-      icon: 'p-2.5',
+      sm: 'px-3.5 py-2 text-xs gap-1.5 min-h-[40px]',
+      md: 'px-5 py-2.5 text-[15px] gap-2 min-h-[48px]',
+      lg: 'px-6 py-3 text-[15px] gap-2.5 min-h-[52px]',
+      icon: 'p-2.5 min-w-[48px] min-h-[48px]',
     };
     
     return (
@@ -53,7 +53,7 @@ export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
     <div
       ref={ref}
       className={cn(
-        'bg-[var(--color-bg-elevated)] rounded-2xl border border-[var(--color-border-light)] shadow-[var(--shadow-sm)]',
+        'bg-[var(--color-bg-elevated)] rounded-[20px] border border-[#A9BFB5]/40 shadow-[var(--shadow-sm)]',
         className
       )}
       {...props}
@@ -212,15 +212,15 @@ export const Tabs = ({
           aria-selected={activeTab === tab.id}
           onClick={() => onChange(tab.id)}
           className={cn(
-            'flex-1 flex items-center justify-center gap-1 px-1.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all duration-150 whitespace-nowrap min-w-0 cursor-pointer',
+            'flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 py-2 min-h-[48px] rounded-xl text-[12px] font-semibold leading-tight transition-all duration-150 whitespace-nowrap min-w-0 cursor-pointer',
             activeTab === tab.id
               ? 'bg-[var(--color-primary)] text-white shadow-sm'
-              : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-border-light)]',
-            variant === 'pills' && 'px-3 py-1.5 rounded-full text-xs flex-initial'
+              : 'text-[#4A6358] hover:text-[var(--color-text)] hover:bg-[var(--color-border-light)]',
+            variant === 'pills' && 'px-3.5 py-2 rounded-full text-[13px] flex-row flex-initial'
           )}
         >
-          {tab.icon && <span className="w-3.5 h-3.5 shrink-0 flex items-center justify-center">{tab.icon}</span>}
-          <span className="truncate">{tab.label}</span>
+          {tab.icon && <span className="w-4 h-4 shrink-0 flex items-center justify-center">{tab.icon}</span>}
+          <span>{tab.label}</span>
         </button>
       ))}
     </div>

@@ -597,7 +597,8 @@ export default function Home() {
             <MealCarousel
               currentDayMenu={currentDayMenu}
               profile={profile}
-              onNavigateToPlan={() => pushPlanScreen()}
+              todaySummary={todaySummary}
+              onNavigateToPlan={(slot) => pushPlanScreen(slot)}
               onNavigateToMenu={() => selectTab('menu')}
             />
           </div>
