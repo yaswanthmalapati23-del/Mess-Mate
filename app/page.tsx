@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Utensils, Calendar, TrendingUp, User, ChevronLeft } from 'lucide-react';
 import { UserProfile, DailyMenuDay, StudentAccount, DailyTrackingSummary, FoodCourtItem, MealSlot } from '@/lib/types';
 import {
@@ -35,6 +35,15 @@ import { ProfileTab } from '@/components/ProfileTab';
 import { cn } from '@/components/ui/BaseComponents';
 
 type MainTab = 'today' | 'menu' | 'progress' | 'profile';
+type PushedScreen = 'plan' | null;
+
+interface NavHistoryState {
+  mmNav: true;
+  tab: MainTab;
+  pushed: PushedScreen;
+  planSlot?: MealSlot;
+  depth: number;
+}
 
 function getCurrentMealSlotByHour(): MealSlot {
   const hour = new Date().getHours();
@@ -57,7 +66,141 @@ export default function Home() {
   const [todaySummary, setTodaySummary] = useState<DailyTrackingSummary>(() =>
     getDaySummary(getTodayDateStr(), DEFAULT_PROFILE)
   );
-  const [showPlanView, setShowPlanView] = useState(false);
+  const [pushedScreen, setPushedScreen] = useState<PushedScreen>(null);
+  const [planTargetSlot, setPlanTargetSlot] = useState<MealSlot | undefined>(undefined);
+  const [planRequestId, setPlanRequestId] = useState(0);
+  const navStateRef = useRef<NavHistoryState>({
+    mmNav: true,
+    tab: 'today',
+    pushed: null,
+    depth: 0,
+  });
+  const pendingTabSwitchRef = useRef<MainTab | null>(null);
+
+  const navigateBack = useCallback(() => {
+    if (typeof window !== 'undefined' && navStateRef.current.depth > 0) {
+      window.history.back();
+      return;
+    }
+    const rootState: NavHistoryState = { mmNav: true, tab: 'today', pushed: null, depth: 0 };
+    navStateRef.current = rootState;
+    setActiveTab('today');
+    setPushedScreen(null);
+  }, []);
+
+  const pushPlanScreen = useCallback((slot?: MealSlot) => {
+    const resolvedSlot = slot || getCurrentMealSlotByHour();
+    const cur = navStateRef.current;
+    if (cur.pushed === 'plan') {
+      const updated: NavHistoryState = { ...cur, planSlot: resolvedSlot };
+      navStateRef.current = updated;
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(updated, '', `${window.location.pathname}${window.location.search}#plan`);
+      }
+      setPlanTargetSlot(resolvedSlot);
+      setPlanRequestId((n) => n + 1);
+      return;
+    }
+    const nextState: NavHistoryState = {
+      mmNav: true,
+      tab: cur.tab,
+      pushed: 'plan',
+      planSlot: resolvedSlot,
+      depth: cur.depth + 1,
+    };
+    navStateRef.current = nextState;
+    if (typeof window !== 'undefined') {
+      window.history.pushState(nextState, '', `${window.location.pathname}${window.location.search}#plan`);
+    }
+    setPlanTargetSlot(resolvedSlot);
+    setPlanRequestId((n) => n + 1);
+    setPushedScreen('plan');
+  }, []);
+
+  const selectTab = useCallback((targetTab: MainTab) => {
+    const cur = navStateRef.current;
+    if (typeof window === 'undefined') {
+      setActiveTab(targetTab);
+      setPushedScreen(null);
+      return;
+    }
+    const base = `${window.location.pathname}${window.location.search}`;
+    if (targetTab === 'today') {
+      if (cur.depth > 0) {
+        pendingTabSwitchRef.current = null;
+        window.history.go(-cur.depth);
+      } else {
+        setActiveTab('today');
+        setPushedScreen(null);
+      }
+      return;
+    }
+
+    if (cur.tab === targetTab && cur.pushed !== null && cur.depth > 0) {
+      window.history.back();
+      return;
+    }
+
+    if (cur.depth === 0) {
+      const nextState: NavHistoryState = { mmNav: true, tab: targetTab, pushed: null, depth: 1 };
+      navStateRef.current = nextState;
+      window.history.pushState(nextState, '', `${base}#${targetTab}`);
+      setActiveTab(targetTab);
+      setPushedScreen(null);
+    } else if (cur.depth === 1) {
+      const nextState: NavHistoryState = { mmNav: true, tab: targetTab, pushed: null, depth: 1 };
+      navStateRef.current = nextState;
+      window.history.replaceState(nextState, '', `${base}#${targetTab}`);
+      setActiveTab(targetTab);
+      setPushedScreen(null);
+    } else {
+      pendingTabSwitchRef.current = targetTab;
+      window.history.go(-cur.depth);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const base = `${window.location.pathname}${window.location.search}`;
+    const existing = window.history.state as NavHistoryState | null;
+    if (!existing || !existing.mmNav) {
+      const rootState: NavHistoryState = { mmNav: true, tab: 'today', pushed: null, depth: 0 };
+      navStateRef.current = rootState;
+      window.history.replaceState(rootState, '', base);
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as NavHistoryState | null;
+      const pending = pendingTabSwitchRef.current;
+      if (pending && (!state || !state.mmNav || state.depth === 0)) {
+        pendingTabSwitchRef.current = null;
+        const nextState: NavHistoryState = { mmNav: true, tab: pending, pushed: null, depth: 1 };
+        navStateRef.current = nextState;
+        window.history.pushState(nextState, '', `${window.location.pathname}${window.location.search}#${pending}`);
+        setActiveTab(pending);
+        setPushedScreen(null);
+        return;
+      }
+      pendingTabSwitchRef.current = null;
+      if (state && state.mmNav) {
+        navStateRef.current = state;
+        setActiveTab(state.tab);
+        setPushedScreen(state.pushed);
+        if (state.pushed === 'plan' && state.planSlot) {
+          setPlanTargetSlot(state.planSlot);
+          setPlanRequestId((n) => n + 1);
+        }
+      } else {
+        const rootState: NavHistoryState = { mmNav: true, tab: 'today', pushed: null, depth: 0 };
+        navStateRef.current = rootState;
+        setActiveTab('today');
+        setPushedScreen(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     setIsClient(true);
@@ -279,7 +422,7 @@ export default function Home() {
       const raf = requestAnimationFrame(jumpTop);
       return () => cancelAnimationFrame(raf);
     }
-  }, [activeTab, showPlanView]);
+  }, [activeTab, pushedScreen]);
 
   const handleSignOut = async () => {
     await signOutStudent();
@@ -300,8 +443,7 @@ export default function Home() {
     setMonthlyMenu(getMonthlyMenu(mType));
     setTodaySummary(getDaySummary(getTodayDateStr(), newProfile));
     if (!options?.stayOnProfile) {
-      setActiveTab('today');
-      setShowPlanView(false);
+      selectTab('today');
     }
 
     if (student) {
@@ -379,7 +521,7 @@ export default function Home() {
               student={student}
               onSaveProfile={handleProfileSave}
               onSignOut={handleSignOut}
-              onBackToHome={() => setActiveTab('today')}
+              onBackToHome={navigateBack}
               initialTab="settings"
               initialSettingsMode="edit"
             />
@@ -390,8 +532,8 @@ export default function Home() {
 
     return (
       <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col justify-between transition-colors duration-200 font-sans overflow-x-hidden">
-        {/* Top Bar - Only on Today tab when not showing plan */}
-        {(activeTab === 'today' && !showPlanView) && (
+        {/* Top Bar - Only on Today tab when not showing pushed plan */}
+        {activeTab === 'today' && pushedScreen !== 'plan' && (
           <Header
             profile={profile}
             currentStreak={streakCount}
@@ -400,82 +542,83 @@ export default function Home() {
             targetCalories={profile.targetCalories || 2100}
             studentEmail={student?.email}
             onToggleTheme={handleToggleTheme}
-            onOpenProfile={() => setActiveTab('profile')}
-            onOpenPlan={() => setShowPlanView(true)}
+            onOpenProfile={() => selectTab('profile')}
+            onOpenPlan={() => pushPlanScreen()}
             onSignOut={handleSignOut}
             onReplayAnimation={() => setShowStartingAnimation(true)}
           />
         )}
 
-        {/* Plan View Back Header */}
-        {activeTab === 'today' && showPlanView && (
-          <div className="max-w-md mx-auto w-full mb-3.5 flex items-center justify-between pt-3 px-4">
-            <button
-              onClick={() => setShowPlanView(false)}
-              className="flex items-center space-x-1.5 text-xs font-bold text-[var(--color-text)] hover:text-[var(--color-primary)] bg-[var(--color-bg-elevated)] border border-[var(--color-border-light)] px-3 py-1.5 rounded-full shadow-[var(--shadow-xs)] active:scale-95 transition-all cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-              <span>Back</span>
-            </button>
-            <span className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Today&apos;s Plan</span>
-          </div>
+        {/* Sub-screen & Non-Today Tab Back Header */}
+        {(pushedScreen === 'plan' || activeTab !== 'today') && (
+          <header
+            style={{
+              paddingTop: 'max(8px, env(safe-area-inset-top, 0px))',
+            }}
+            className="sticky top-0 z-40 bg-[#F8F6F1]/95 backdrop-blur-xl border-b border-[#A9BFB5]/30 px-4 pb-2"
+          >
+            <div className="max-w-md mx-auto w-full flex items-center justify-between min-h-[48px]">
+              <button
+                onClick={navigateBack}
+                aria-label="Go back"
+                className="flex items-center gap-1.5 text-[15px] font-semibold text-[#143026] hover:text-[#1B5E4A] bg-white border border-[#A9BFB5]/50 px-4 min-h-[48px] min-w-[88px] rounded-full shadow-xs active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5 text-[#1B5E4A] shrink-0" />
+                <span>Back</span>
+              </button>
+              <span className="text-xs font-bold text-[#4A6358] uppercase tracking-wider">
+                {pushedScreen === 'plan'
+                  ? "Today's Plan"
+                  : activeTab === 'menu'
+                  ? 'Weekly Menu'
+                  : activeTab === 'progress'
+                  ? 'Progress'
+                  : 'Profile'}
+              </span>
+            </div>
+          </header>
         )}
 
-        {/* Other tabs back header */}
-        {activeTab !== 'today' && activeTab !== 'profile' && (
-          <div className="max-w-md mx-auto w-full mb-3.5 flex items-center justify-between pt-3 px-4">
-            <button
-              onClick={() => setActiveTab('today')}
-              className="flex items-center space-x-1.5 text-xs font-bold text-[var(--color-text)] hover:text-[var(--color-primary)] bg-[var(--color-bg-elevated)] border border-[var(--color-border-light)] px-3 py-1.5 rounded-full shadow-[var(--shadow-xs)] active:scale-95 transition-all cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-              <span>Back</span>
-            </button>
-            <span className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
-              {activeTab === 'menu' ? 'Weekly Menu' : activeTab === 'progress' ? 'Progress' : 'Profile'}
-            </span>
-          </div>
-        )}
-
-        {/* Main Content */}
+        {/* Main Content - Keep tabs mounted to preserve tab scroll & UI state */}
         <main className="flex-1 max-w-md mx-auto w-full pt-2 pb-24">
-          {/* Today Tab */}
-          {activeTab === 'today' && !showPlanView && (
-            <MealCarousel
-              currentDayMenu={currentDayMenu}
-              profile={profile}
-              onNavigateToPlan={() => setShowPlanView(true)}
-              onNavigateToMenu={() => setActiveTab('menu')}
-            />
-          )}
-
-          {activeTab === 'today' && showPlanView && (
+          {pushedScreen === 'plan' && (
             <SimplifiedPlanView
               currentDayMenu={currentDayMenu}
               profile={profile}
               onMealLogged={handleRefreshData}
-              onOpenProfile={() => setActiveTab('profile')}
+              onOpenProfile={() => selectTab('profile')}
+              initialSlot={planTargetSlot}
+              planRequestId={planRequestId}
             />
           )}
 
+          {/* Today Tab */}
+          <div className={pushedScreen === null && activeTab === 'today' ? 'block' : 'hidden'}>
+            <MealCarousel
+              currentDayMenu={currentDayMenu}
+              profile={profile}
+              onNavigateToPlan={() => pushPlanScreen()}
+              onNavigateToMenu={() => selectTab('menu')}
+            />
+          </div>
+
           {/* Menu Tab */}
-          {activeTab === 'menu' && (
+          <div className={pushedScreen === null && activeTab === 'menu' ? 'block' : 'hidden'}>
             <WeeklyMenuView
               monthlyMenu={monthlyMenu}
               profile={profile}
               selectedDayNumber={selectedDayNumber}
               onSelectDay={(dayNum) => {
                 setSelectedDayNumber(dayNum);
-                setActiveTab('today');
-                setShowPlanView(false);
+                pushPlanScreen();
               }}
-              onNavigateToPlan={() => { setActiveTab('today'); setShowPlanView(true); }}
+              onNavigateToPlan={() => pushPlanScreen()}
               onLogFoodCourt={handleLogFoodCourtItem}
             />
-          )}
+          </div>
 
           {/* Progress Tab */}
-          {activeTab === 'progress' && (
+          <div className={pushedScreen === null && activeTab === 'progress' ? 'block' : 'hidden'}>
             <ProgressTab
               profile={profile}
               student={student}
@@ -485,82 +628,79 @@ export default function Home() {
               selectedDayNumber={selectedDayNumber}
               onSelectDay={(dayNum) => {
                 setSelectedDayNumber(dayNum);
-                setActiveTab('today');
-                setShowPlanView(false);
+                pushPlanScreen();
               }}
             />
-          )}
+          </div>
 
           {/* Profile Tab */}
-          {activeTab === 'profile' && (
-            <div className="pt-2">
-              <ProfileTab
-                profile={profile}
-                student={student}
-                onSaveProfile={handleProfileSave}
-                onSignOut={handleSignOut}
-                onBackToHome={() => setActiveTab('today')}
-              />
-            </div>
-          )}
+          <div className={pushedScreen === null && activeTab === 'profile' ? 'block pt-2' : 'hidden'}>
+            <ProfileTab
+              profile={profile}
+              student={student}
+              onSaveProfile={handleProfileSave}
+              onSignOut={handleSignOut}
+              onBackToHome={navigateBack}
+            />
+          </div>
         </main>
 
         {/* Bottom Navigation - 4 Tabs */}
-        <nav className="sticky bottom-0 z-40 bg-[var(--color-bg)]/95 backdrop-blur-xl border-t border-[var(--color-border-light)] px-3 py-2 shadow-[var(--shadow-md)] safe-bottom">
-          <div className="max-w-md mx-auto flex items-center justify-around">
+        <nav className="sticky bottom-0 z-40 bg-[#F8F6F1]/95 backdrop-blur-xl border-t border-[#A9BFB5]/35 px-3 py-1.5 shadow-[var(--shadow-md)] safe-bottom">
+          <div className="max-w-md mx-auto flex items-center justify-around gap-1">
             {/* Tab 1: Today */}
             <button
-              onClick={() => { setActiveTab('today'); setShowPlanView(false); }}
+              onClick={() => selectTab('today')}
               className={cn(
-                'transition-all duration-200 cursor-pointer',
-                activeTab === 'today'
-                  ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] px-4 py-2 rounded-full flex flex-col items-center justify-center font-bold text-[10px] shadow-[var(--shadow-xs)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex flex-col items-center justify-center py-1.5 px-3 text-[10px] font-semibold'
+                'transition-all duration-200 cursor-pointer min-h-[48px] min-w-[64px] rounded-full flex flex-col items-center justify-center text-xs',
+                activeTab === 'today' && pushedScreen === null
+                  ? 'bg-[#D8E8DE] text-[#1B5E4A] px-4 font-bold shadow-[var(--shadow-xs)]'
+                  : 'text-[#4A6358] hover:text-[#143026] px-3 font-semibold'
               )}
             >
-              <Utensils className={cn('w-5 h-5 mb-0.5', activeTab === 'today' ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]')} />
+              <Utensils className={cn('w-5 h-5 mb-0.5', activeTab === 'today' && pushedScreen === null ? 'text-[#1B5E4A]' : 'text-[#4A6358]')} />
               <span>Today</span>
             </button>
 
             {/* Tab 2: Menu */}
             <button
-              onClick={() => { setActiveTab('menu'); setShowPlanView(false); }}
+              onClick={() => selectTab('menu')}
               className={cn(
-                'transition-all duration-200 cursor-pointer',
-                activeTab === 'menu'
-                  ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] px-4 py-2 rounded-full flex flex-col items-center justify-center font-bold text-[10px] shadow-[var(--shadow-xs)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex flex-col items-center justify-center py-1.5 px-3 text-[10px] font-semibold'
+                'transition-all duration-200 cursor-pointer min-h-[48px] min-w-[64px] rounded-full flex flex-col items-center justify-center text-xs',
+                activeTab === 'menu' && pushedScreen === null
+                  ? 'bg-[#D8E8DE] text-[#1B5E4A] px-4 font-bold shadow-[var(--shadow-xs)]'
+                  : 'text-[#4A6358] hover:text-[#143026] px-3 font-semibold'
               )}
             >
-              <Calendar className={cn('w-5 h-5 mb-0.5', activeTab === 'menu' ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]')} />
+              <Calendar className={cn('w-5 h-5 mb-0.5', activeTab === 'menu' && pushedScreen === null ? 'text-[#1B5E4A]' : 'text-[#4A6358]')} />
               <span>Menu</span>
             </button>
 
             {/* Tab 3: Progress */}
             <button
-              onClick={() => { setActiveTab('progress'); setShowPlanView(false); }}
+              onClick={() => selectTab('progress')}
               className={cn(
-                'transition-all duration-200 cursor-pointer',
-                activeTab === 'progress'
-                  ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] px-4 py-2 rounded-full flex flex-col items-center justify-center font-bold text-[10px] shadow-[var(--shadow-xs)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex flex-col items-center justify-center py-1.5 px-3 text-[10px] font-semibold'
+                'transition-all duration-200 cursor-pointer min-h-[48px] min-w-[64px] rounded-full flex flex-col items-center justify-center text-xs',
+                activeTab === 'progress' && pushedScreen === null
+                  ? 'bg-[#D8E8DE] text-[#1B5E4A] px-4 font-bold shadow-[var(--shadow-xs)]'
+                  : 'text-[#4A6358] hover:text-[#143026] px-3 font-semibold'
               )}
             >
-              <TrendingUp className={cn('w-5 h-5 mb-0.5', activeTab === 'progress' ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]')} />
+              <TrendingUp className={cn('w-5 h-5 mb-0.5', activeTab === 'progress' && pushedScreen === null ? 'text-[#1B5E4A]' : 'text-[#4A6358]')} />
               <span>Progress</span>
             </button>
 
             {/* Tab 4: Profile */}
             <button
-              onClick={() => { setActiveTab('profile'); setShowPlanView(false); }}
+              onClick={() => selectTab('profile')}
               className={cn(
-                'transition-all duration-200 cursor-pointer',
-                activeTab === 'profile'
-                  ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] px-4 py-2 rounded-full flex flex-col items-center justify-center font-bold text-[10px] shadow-[var(--shadow-xs)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex flex-col items-center justify-center py-1.5 px-3 text-[10px] font-semibold'
+                'transition-all duration-200 cursor-pointer min-h-[48px] min-w-[64px] rounded-full flex flex-col items-center justify-center text-xs',
+                activeTab === 'profile' && pushedScreen === null
+                  ? 'bg-[#D8E8DE] text-[#1B5E4A] px-4 font-bold shadow-[var(--shadow-xs)]'
+                  : 'text-[#4A6358] hover:text-[#143026] px-3 font-semibold'
               )}
             >
-              <User className={cn('w-5 h-5 mb-0.5', activeTab === 'profile' ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]')} />
+              <User className={cn('w-5 h-5 mb-0.5', activeTab === 'profile' && pushedScreen === null ? 'text-[#1B5E4A]' : 'text-[#4A6358]')} />
               <span>Profile</span>
             </button>
           </div>

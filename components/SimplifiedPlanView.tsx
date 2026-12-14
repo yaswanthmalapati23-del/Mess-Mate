@@ -34,14 +34,24 @@ interface SimplifiedPlanViewProps {
   profile: UserProfile;
   onMealLogged: () => void;
   onOpenProfile?: () => void;
+  initialSlot?: MealSlot;
+  planRequestId?: number;
 }
 
 export const SimplifiedPlanView: React.FC<SimplifiedPlanViewProps> = ({
   currentDayMenu,
   profile,
   onMealLogged,
+  initialSlot,
+  planRequestId = 0,
 }) => {
-  const [activeSlot, setActiveSlot] = useState<MealSlot>(() => getInitialSlotByTime());
+  const [activeSlot, setActiveSlot] = useState<MealSlot>(() => initialSlot || getInitialSlotByTime());
+
+  useEffect(() => {
+    if (planRequestId > 0 && initialSlot) {
+      setActiveSlot(initialSlot);
+    }
+  }, [initialSlot, planRequestId]);
   const [loggedItemsMap, setLoggedItemsMap] = useState<Record<string, boolean>>({});
   const [expandedSlot, setExpandedSlot] = useState<MealSlot>(() => getInitialSlotByTime());
 
