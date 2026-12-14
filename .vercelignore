@@ -1,0 +1,15 @@
+# Keep private assets, local secrets, native mobile builds, and archives out of Vercel uploads
+node_modules
+.next
+.git
+.env*
+menu/
+public/outlets/
+*.jpeg
+*.jpg
+android/
+archive/
+react-native/
+stitch_screens/
+scripts/
+supabase/
