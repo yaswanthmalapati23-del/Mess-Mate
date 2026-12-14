@@ -268,7 +268,7 @@ export const WeeklyMenuView: React.FC<WeeklyMenuViewProps> = ({
         style={{
           top: 'calc(57px + max(8px, env(safe-area-inset-top, 0px)))',
         }}
-        className="sticky z-30 bg-[#F8F6F1]/95 backdrop-blur-md border-b border-[#A9BFB5]/25 py-2.5 space-y-2.5"
+        className="sticky z-30 bg-[#F8F6F1] border-b border-[#A9BFB5]/30 py-2.5 space-y-2.5"
       >
         <div className="px-4">
           <Tabs
@@ -394,7 +394,7 @@ export const WeeklyMenuView: React.FC<WeeklyMenuViewProps> = ({
                                   </span>
                                   {extraCount > 0 && (
                                     <span className="text-xs font-semibold text-[#1B5E4A] shrink-0">
-                                      +{extraCount} items
+                                      +{extraCount} {extraCount === 1 ? 'item' : 'items'}
                                     </span>
                                   )}
                                 </div>

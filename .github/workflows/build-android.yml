@@ -55,16 +55,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         with:
-          tag_name: v1.0.4
-          name: 'Mess Mate Android App v1.0.4'
+          tag_name: v1.0.5
+          name: 'Mess Mate Android App v1.0.5'
           make_latest: true
           body: |
-            ### 📱 Mess Mate Android Application (UI Refresh & Bugfix Release v1.0.4)
-            Official Android release for **Mess Mate** — Revamped 4-tab navigation (`Today`, `Menu`, `Progress`, `Profile`), swipeable meal carousel, streamlined Today's Plan logging, 30-day menu cycle & Food Court quick-log, macro rings, nutrition target overrides, and hardened authentication/security fixes.
+            ### 📱 Mess Mate Android Application (Safe-Area, Back Stack & UI Polish Release v1.0.5)
+            Official Android release for **Mess Mate** — Full edge-to-edge WindowInsets & dark status/nav bar icons, real browser history back stack across tabs and screens, daily summary & macro bars on Today, auto-centered live meal carousel, date-aware sticky Weekly Menu, streamlined single-panel Today's Plan, and unified Lucide icons.
             
             #### 📥 Direct APK Downloads:
-            - **[MessMate.apk](https://github.com/yaswanthmalapati23-del/Mess-Mate/releases/download/v1.0.4/MessMate.apk)** (Latest v1.0.4)
-            - **[MessMate-latest.apk](https://github.com/yaswanthmalapati23-del/Mess-Mate/releases/download/v1.0.4/MessMate-latest.apk)**
+            - **[MessMate.apk](https://github.com/yaswanthmalapati23-del/Mess-Mate/releases/download/v1.0.5/MessMate.apk)** (Latest v1.0.5)
+            - **[MessMate-latest.apk](https://github.com/yaswanthmalapati23-del/Mess-Mate/releases/download/v1.0.5/MessMate-latest.apk)**
             
             #### 🚀 Installation Instructions:
             1. Download `MessMate.apk` on your Android phone.

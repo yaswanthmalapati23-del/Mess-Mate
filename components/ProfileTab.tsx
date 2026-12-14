@@ -1119,7 +1119,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between text-[var(--color-text-muted)]">
                   <span>Version</span>
-                  <span className="text-[var(--color-text)] font-medium">1.0.4</span>
+                  <span className="text-[var(--color-text)] font-medium">1.0.5</span>
                 </div>
                 <div className="flex justify-between text-[var(--color-text-muted)]">
                   <span>Data Storage</span>

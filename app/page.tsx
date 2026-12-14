@@ -62,7 +62,7 @@ export default function Home() {
   const [selectedDayNumber, setSelectedDayNumber] = useState(1);
   const [streakCount, setStreakCount] = useState(0);
   const [isDark, setIsDark] = useState(false);
-  const [showStartingAnimation, setShowStartingAnimation] = useState(true);
+  const [showStartingAnimation, setShowStartingAnimation] = useState(false);
   const [todaySummary, setTodaySummary] = useState<DailyTrackingSummary>(() =>
     getDaySummary(getTodayDateStr(), DEFAULT_PROFILE)
   );
@@ -91,11 +91,19 @@ export default function Home() {
   const pushPlanScreen = useCallback((slot?: MealSlot) => {
     const resolvedSlot = slot || getCurrentMealSlotByHour();
     const cur = navStateRef.current;
+    const prevWinState =
+      typeof window !== 'undefined' && window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
     if (cur.pushed === 'plan') {
       const updated: NavHistoryState = { ...cur, planSlot: resolvedSlot };
       navStateRef.current = updated;
       if (typeof window !== 'undefined') {
-        window.history.replaceState(updated, '', `${window.location.pathname}${window.location.search}#plan`);
+        window.history.replaceState(
+          { ...prevWinState, ...updated },
+          '',
+          `${window.location.pathname}${window.location.search}#plan`
+        );
       }
       setPlanTargetSlot(resolvedSlot);
       setPlanRequestId((n) => n + 1);
@@ -110,7 +118,11 @@ export default function Home() {
     };
     navStateRef.current = nextState;
     if (typeof window !== 'undefined') {
-      window.history.pushState(nextState, '', `${window.location.pathname}${window.location.search}#plan`);
+      window.history.pushState(
+        { ...prevWinState, ...nextState },
+        '',
+        `${window.location.pathname}${window.location.search}#plan`
+      );
     }
     setPlanTargetSlot(resolvedSlot);
     setPlanRequestId((n) => n + 1);
@@ -141,16 +153,18 @@ export default function Home() {
       return;
     }
 
+    const prevWinState =
+      window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
     if (cur.depth === 0) {
       const nextState: NavHistoryState = { mmNav: true, tab: targetTab, pushed: null, depth: 1 };
       navStateRef.current = nextState;
-      window.history.pushState(nextState, '', `${base}#${targetTab}`);
+      window.history.pushState({ ...prevWinState, ...nextState }, '', `${base}#${targetTab}`);
       setActiveTab(targetTab);
       setPushedScreen(null);
     } else if (cur.depth === 1) {
       const nextState: NavHistoryState = { mmNav: true, tab: targetTab, pushed: null, depth: 1 };
       navStateRef.current = nextState;
-      window.history.replaceState(nextState, '', `${base}#${targetTab}`);
+      window.history.replaceState({ ...prevWinState, ...nextState }, '', `${base}#${targetTab}`);
       setActiveTab(targetTab);
       setPushedScreen(null);
     } else {
@@ -204,6 +218,11 @@ export default function Home() {
 
   useEffect(() => {
     setIsClient(true);
+    try {
+      if (sessionStorage.getItem('mess_mate_splash_shown') !== '1') {
+        setShowStartingAnimation(true);
+      }
+    } catch {}
 
     const existingProfile = getStoredProfile();
     const initMess = existingProfile?.messType || 'non-veg';
@@ -531,7 +550,7 @@ export default function Home() {
     }
 
     return (
-      <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col justify-between transition-colors duration-200 font-sans overflow-x-hidden">
+      <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col justify-between transition-colors duration-200 font-sans overflow-x-clip">
         {/* Top Bar - Only on Today tab when not showing pushed plan */}
         {activeTab === 'today' && pushedScreen !== 'plan' && (
           <Header
@@ -715,7 +734,12 @@ export default function Home() {
     <>
       {showStartingAnimation && (
         <StartingAnimation
-          onFinish={() => setShowStartingAnimation(false)}
+          onFinish={() => {
+            try {
+              sessionStorage.setItem('mess_mate_splash_shown', '1');
+            } catch {}
+            setShowStartingAnimation(false);
+          }}
           showSkipButton={true}
         />
       )}
