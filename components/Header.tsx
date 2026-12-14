@@ -7,10 +7,9 @@ import {
   User,
   X,
   Trash2,
-  ArrowRight,
   Utensils,
   RotateCcw,
-  CheckCircle,
+  Flame,
 } from 'lucide-react';
 import { UserProfile, MealLogItem } from '@/lib/types';
 import {
@@ -67,6 +66,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const caloriePercent = Math.min(100, Math.round((todayCalories / targetCalories) * 100));
   const remainingCalories = Math.max(0, targetCalories - todayCalories);
+  const overCalories = Math.max(0, todayCalories - targetCalories);
+  const isOverTarget = todayCalories > targetCalories;
 
   // Compute macro sums for today
   const proteinSum = Math.round(todayLogs.reduce((sum, l) => sum + l.protein, 0) * 10) / 10;
@@ -87,11 +88,11 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       <header
         style={{
-          paddingTop: 'max(12px, env(safe-area-inset-top, 12px))',
+          paddingTop: 'max(8px, env(safe-area-inset-top, 0px))',
         }}
-        className="sticky top-0 z-40 bg-[#FBF9F4]/95 backdrop-blur-xl border-b border-[#A9BFB5]/25 px-4 pb-2.5 transition-colors shadow-[0_1px_8px_rgba(20,48,38,0.04)] font-sans"
+        className="sticky top-0 z-40 bg-[#F8F6F1]/95 backdrop-blur-xl border-b border-[#A9BFB5]/35 px-4 pb-2 transition-colors shadow-[0_1px_8px_rgba(20,48,38,0.04)] font-sans"
       >
-        <div className="max-w-md mx-auto flex items-center justify-between">
+        <div className="max-w-md mx-auto flex items-center justify-between gap-2">
           {/* Left: Brand & University Subtitle with App Logo */}
           <button
             onClick={() => {
@@ -102,9 +103,9 @@ export const Header: React.FC<HeaderProps> = ({
               }
             }}
             title="Replay Mess Mate Starting Animation"
-            className="flex items-center space-x-2.5 text-left group cursor-pointer focus:outline-none active:scale-95 transition-transform shrink-0"
+            className="flex items-center space-x-2 text-left group cursor-pointer focus:outline-none active:scale-95 transition-transform shrink-0 min-h-[48px]"
           >
-            <div className="w-11 h-8 rounded-xl bg-white border border-[#A9BFB5]/30 p-0.5 shadow-xs flex items-center justify-center overflow-hidden group-hover:scale-105 group-hover:border-[#1B5E4A]/40 transition-all duration-200">
+            <div className="w-10 h-8 rounded-xl bg-white border border-[#A9BFB5]/40 p-0.5 shadow-xs flex items-center justify-center overflow-hidden group-hover:scale-105 group-hover:border-[#1B5E4A]/40 transition-all duration-200">
               <img
                 src="/logo.png"
                 alt="Mess Mate"
@@ -112,10 +113,10 @@ export const Header: React.FC<HeaderProps> = ({
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-[#5F7A6E] uppercase tracking-wider group-hover:text-[#1B5E4A] transition-colors">
+              <span className="text-[11px] font-bold text-[#4A6358] uppercase tracking-wider group-hover:text-[#1B5E4A] transition-colors leading-none">
                 VIT-AP University
               </span>
-              <h1 className="font-sans font-extrabold text-base tracking-tight text-[#143026] leading-none">
+              <h1 className="font-sans font-bold text-[15px] tracking-tight text-[#143026] leading-tight mt-0.5">
                 Mess Mate
               </h1>
             </div>
@@ -128,24 +129,40 @@ export const Header: React.FC<HeaderProps> = ({
                 refreshLogs();
                 setIsModalOpen(true);
               }}
+              aria-label="Daily calorie breakdown"
               title="View daily calorie breakdown and logged items"
-              className="flex items-center space-x-1.5 bg-white border border-[#A9BFB5]/30 px-3 py-1.5 rounded-full shadow-xs hover:border-[#1B5E4A]/50 hover:bg-[#F5F3EE] transition-all text-xs active:scale-95 cursor-pointer min-h-[36px]"
+              className={`flex items-center gap-1.5 border px-3 rounded-full shadow-xs transition-all text-xs active:scale-95 cursor-pointer min-h-[48px] ${
+                isOverTarget
+                  ? 'bg-[#FEF3C7] border-[#F59E0B]/60 text-[#92400E] hover:bg-[#FDE68A]/70'
+                  : 'bg-[#D8E8DE] border-[#A9BFB5]/60 text-[#1B5E4A] hover:bg-[#CDE1D4]'
+              }`}
             >
-              <span className="text-orange-500 text-xs font-bold leading-none select-none">🔥</span>
-              <span className="font-extrabold text-[#143026]">
-                {todayCalories.toLocaleString()}
-              </span>
-              <span className="text-[#5F7A6E] font-medium text-[11px]">
-                /{targetCalories.toLocaleString()}
-              </span>
+              <Flame
+                className={`w-4 h-4 shrink-0 ${
+                  isOverTarget ? 'text-[#B45309]' : 'text-[#1B5E4A]'
+                }`}
+              />
+              <div className="flex flex-col items-start leading-none text-left">
+                <span className="tabular-nums whitespace-nowrap text-xs font-bold">
+                  {todayCalories.toLocaleString()}
+                  <span className="font-medium opacity-80">
+                    {' '}/ {targetCalories.toLocaleString()}
+                  </span>
+                </span>
+                {isOverTarget && (
+                  <span className="text-[11px] font-bold text-[#92400E] tabular-nums whitespace-nowrap mt-0.5">
+                    +{overCalories.toLocaleString()} over
+                  </span>
+                )}
+              </div>
             </button>
 
             <button
               onClick={onOpenProfile}
               aria-label="Profile"
-              className="w-9 h-9 rounded-full bg-[#1B5E4A] hover:bg-[#004534] flex items-center justify-center text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
+              className="w-12 h-12 rounded-full bg-[#1B5E4A] hover:bg-[#004534] flex items-center justify-center text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
             >
-              <User className="w-4 h-4 text-white" />
+              <User className="w-5 h-5 text-white" />
             </button>
           </div>
         </div>
@@ -172,50 +189,57 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in font-sans">
           <div className="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border border-[#A9BFB5]/30 space-y-4 max-h-[90vh] flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#A9BFB5]/20 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🔥</span>
+            <div className="flex items-center justify-between border-b border-[#A9BFB5]/25 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isOverTarget ? 'bg-[#FEF3C7]' : 'bg-[#D8E8DE]'}`}>
+                  <Flame className={`w-5 h-5 ${isOverTarget ? 'text-[#B45309]' : 'text-[#1B5E4A]'}`} />
+                </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#143026] leading-tight">
+                  <h3 className="text-base font-bold text-[#143026] leading-tight">
                     Daily Calorie Tracker
                   </h3>
-                  <span className="text-[11px] text-[#5F7A6E]">Today&apos;s nutrition progress</span>
+                  <span className="text-xs text-[#4A6358]">Today&apos;s nutrition progress</span>
                 </div>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#F5F3EE] hover:bg-[#EAE8E3] flex items-center justify-center text-[#5F7A6E] cursor-pointer transition-colors"
+                aria-label="Close daily calorie tracker"
+                className="w-12 h-12 rounded-full bg-[#F8F6F1] hover:bg-[#EAE8E3] flex items-center justify-center text-[#4A6358] cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Calorie Progress Meter */}
-            <div className="bg-[#F5F3EE] rounded-2xl p-4 space-y-2.5">
-              <div className="flex items-baseline justify-between">
+            <div className="bg-[#F8F6F1] rounded-[20px] p-4 space-y-2.5 border border-[#A9BFB5]/25">
+              <div className="flex items-baseline justify-between gap-2">
                 <div>
-                  <span className="text-3xl font-extrabold text-[#1B5E4A] tracking-tight">
+                  <span className={`text-3xl font-bold tracking-tight tabular-nums ${isOverTarget ? 'text-[#B45309]' : 'text-[#1B5E4A]'}`}>
                     {todayCalories.toLocaleString()}
                   </span>
-                  <span className="text-xs font-semibold text-[#5F7A6E] ml-1">
+                  <span className="text-xs font-semibold text-[#4A6358] ml-1 tabular-nums">
                     / {targetCalories.toLocaleString()} kcal
                   </span>
                 </div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#D6E6DC] text-[#1B5E4A]">
-                  {caloriePercent}%
+                <span className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${isOverTarget ? 'bg-[#FEF3C7] text-[#92400E]' : 'bg-[#D8E8DE] text-[#1B5E4A]'}`}>
+                  {isOverTarget ? `+${overCalories.toLocaleString()} over` : `${caloriePercent}%`}
                 </span>
               </div>
 
               {/* Progress Bar */}
-              <div className="w-full bg-[#D8E8DE] h-2 rounded-full overflow-hidden">
+              <div className={`w-full h-2 rounded-full overflow-hidden ${isOverTarget ? 'bg-[#FDE68A]' : 'bg-[#D8E8DE]'}`}>
                 <div
-                  className="bg-[#1B5E4A] h-full rounded-full transition-all duration-500"
+                  className={`h-full rounded-full transition-all duration-500 ${isOverTarget ? 'bg-[#D97706]' : 'bg-[#1B5E4A]'}`}
                   style={{ width: `${caloriePercent}%` }}
                 />
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#5F7A6E] pt-0.5">
-                <span>{remainingCalories.toLocaleString()} kcal remaining</span>
+              <div className="flex items-center justify-between text-xs text-[#4A6358] pt-0.5">
+                <span>
+                  {isOverTarget
+                    ? `${overCalories.toLocaleString()} kcal over target`
+                    : `${remainingCalories.toLocaleString()} kcal remaining`}
+                </span>
                 <span>Goal: {profile.goal || 'Fitness'}</span>
               </div>
             </div>
@@ -302,15 +326,15 @@ export const Header: React.FC<HeaderProps> = ({
                     setIsModalOpen(false);
                     onOpenPlan();
                   }}
-                  className="flex-1 py-2.5 px-3 rounded-full bg-[#1B5E4A] hover:bg-[#004534] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all"
+                  className="flex-1 min-h-[48px] px-4 rounded-full bg-[#1B5E4A] hover:bg-[#004534] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all"
                 >
-                  <Utensils className="w-3.5 h-3.5" />
+                  <Utensils className="w-4 h-4" />
                   <span>View Today&apos;s Plan</span>
                 </button>
               )}
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="py-2.5 px-4 rounded-full bg-[#F5F3EE] hover:bg-[#EAE8E3] text-[#143026] text-xs font-bold cursor-pointer transition-colors"
+                className="min-h-[48px] px-5 rounded-full bg-[#F8F6F1] hover:bg-[#EAE8E3] text-[#143026] text-xs font-bold cursor-pointer transition-colors"
               >
                 Close
               </button>

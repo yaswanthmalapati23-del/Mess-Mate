@@ -4,12 +4,12 @@
 
 @layer base {
   :root {
-    --color-bg: #FBF9F4;
+    --color-bg: #F8F6F1;
     --color-bg-elevated: #FFFFFF;
     --color-text: #143026;
-    --color-text-muted: #5F7A6E;
+    --color-text-muted: #4A6358;
     --color-primary: #1B5E4A;
-    --color-primary-light: #D6E6DC;
+    --color-primary-light: #D8E8DE;
     --color-primary-dark: #004534;
     --color-accent: #C2410C;
     --color-accent-light: #FDF0EB;
