@@ -609,6 +609,7 @@ export default function Home() {
               monthlyMenu={monthlyMenu}
               profile={profile}
               selectedDayNumber={selectedDayNumber}
+              isActive={pushedScreen === null && activeTab === 'menu'}
               onSelectDay={(dayNum) => {
                 setSelectedDayNumber(dayNum);
                 pushPlanScreen();
